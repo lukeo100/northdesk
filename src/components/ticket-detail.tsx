@@ -11,6 +11,7 @@ import { DeleteTicketDialog } from "@/components/delete-ticket-dialog";
 import { PriorityBadge, StatusBadge } from "@/components/ticket-badges";
 import { formatDate } from "@/lib/format";
 import { getTicket } from "@/lib/tickets";
+import { useTicketsVersion } from "@/lib/tickets-version";
 import type { TicketWithCategory } from "@/types/ticket";
 
 // Loads one ticket in the browser and shows every field (wireframe 2).
@@ -20,6 +21,7 @@ export function TicketDetail() {
   const [ticket, setTicket] = useState<TicketWithCategory | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const version = useTicketsVersion(); // changes after any ticket change, so we re-fetch
 
   useEffect(() => {
     let cancelled = false; // ignore the result if the page was left before it arrived
@@ -37,7 +39,7 @@ export function TicketDetail() {
     return () => {
       cancelled = true;
     };
-  }, [id]);
+  }, [id, version]);
 
   if (loading) {
     return (

@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { TicketFilters } from "@/components/ticket-filters";
 import { TicketTable, TicketTableSkeleton } from "@/components/ticket-table";
 import { getCategories, getTickets } from "@/lib/tickets";
+import { useTicketsVersion } from "@/lib/tickets-version";
 import type { TicketFilters as TicketFiltersType } from "@/lib/tickets";
 import type { Category, TicketWithCategory } from "@/types/ticket";
 
@@ -15,6 +16,8 @@ export function TicketList() {
   const [tickets, setTickets] = useState<TicketWithCategory[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
+  // Changes after a create, edit or delete, which makes the effect below fetch again.
+  const version = useTicketsVersion();
 
   // Categories load once.
   useEffect(() => {
@@ -23,7 +26,7 @@ export function TicketList() {
       .catch((e: Error) => toast.error(e.message));
   }, []);
 
-  // Tickets reload whenever a filter changes.
+  // Tickets reload whenever a filter changes or a ticket was created, edited or deleted.
   useEffect(() => {
     let cancelled = false; // ignore out-of-date responses
     getTickets(filters)
@@ -37,7 +40,7 @@ export function TicketList() {
     return () => {
       cancelled = true;
     };
-  }, [filters]);
+  }, [filters, version]);
 
   // Show the skeleton as soon as a filter changes.
   function handleChange(next: TicketFiltersType) {

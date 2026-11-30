@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { deleteTicket } from "@/lib/tickets";
+import { bumpTicketsVersion } from "@/lib/tickets-version";
 import type { Ticket } from "@/types/ticket";
 
 // Delete confirmation (wireframe 5). Used on the list rows and the detail page.
@@ -30,6 +31,7 @@ export function DeleteTicketDialog({
     try {
       await deleteTicket(ticket.id);
       toast.success("Ticket deleted");
+      bumpTicketsVersion(); // tell the list page to re-fetch
       onDeleted();
     } catch (e) {
       // The ticket stays in place if the delete failed.

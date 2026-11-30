@@ -20,6 +20,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { createTicket, getCategories, getTicket, updateTicket } from "@/lib/tickets";
+import { bumpTicketsVersion } from "@/lib/tickets-version";
 import { LIMITS, ticketSchema } from "@/lib/validation";
 import type { TicketFormValues } from "@/lib/validation";
 import { PRIORITIES, STATUSES } from "@/types/ticket";
@@ -112,10 +113,15 @@ export function TicketForm({ mode }: TicketFormProps) {
       if (mode === "edit" && ticketId) {
         await updateTicket(ticketId, values);
         toast.success("Ticket updated");
+        bumpTicketsVersion(); // tell the list and detail pages to re-fetch
         router.push(`/tickets/${ticketId}`);
       } else {
         await createTicket(values);
         toast.success("Ticket created");
+        // Next keeps the previous page's state when you navigate away, so clear the form
+        // now or the next "New ticket" would still show these values.
+        reset();
+        bumpTicketsVersion(); // tell the list page to re-fetch
         router.push("/");
       }
     } catch (e) {
