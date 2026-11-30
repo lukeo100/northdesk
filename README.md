@@ -48,7 +48,7 @@ How the project was set up (only needed if you are recreating it from scratch):
 
 ```bash
 # shadcn/ui, using the Base UI style (base-maia), stone base colour and Remix Icon
-npx shadcn@latest init
+npx shadcn@latest init --preset bJy2uuGY
 npx shadcn@latest add button input textarea select label dialog alert-dialog sonner badge table card skeleton
 
 # Extra libraries
@@ -63,9 +63,9 @@ Copy the example file and fill in your own values:
 cp .env.example .env.local
 ```
 
-| Variable | Where to find it |
-| --- | --- |
-| `NEXT_PUBLIC_SUPABASE_URL` | Supabase dashboard, Project Settings, API |
+| Variable                               | Where to find it                                                 |
+| -------------------------------------- | ---------------------------------------------------------------- |
+| `NEXT_PUBLIC_SUPABASE_URL`             | Supabase dashboard, Project Settings, API                        |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Supabase dashboard, Project Settings, API keys (publishable key) |
 
 Never commit `.env.local`. Only use the publishable (public) key in the browser, never the secret or service_role key.

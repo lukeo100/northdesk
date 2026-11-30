@@ -13,7 +13,7 @@ Suggested order for the build day. Tick things off as you go and commit after ea
 Run these on your own machine (they download from the shadcn registry):
 
 ```bash
-npx shadcn@latest init
+npx shadcn@latest init --preset bJy2uuGY
 npx shadcn@latest add button input textarea select label dialog alert-dialog sonner badge table card skeleton form
 ```
 
