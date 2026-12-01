@@ -39,7 +39,7 @@ function FilterSelect({
 }) {
   return (
     <Select items={items} value={value} onValueChange={onValueChange}>
-      <SelectTrigger className="w-full sm:w-44" aria-label={label}>
+      <SelectTrigger className="w-full bg-card shadow-xs sm:w-44" aria-label={label}>
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
@@ -81,7 +81,7 @@ export function TicketFilters({
           type="search"
           placeholder="Search tickets"
           aria-label="Search tickets"
-          className="pl-8"
+          className="bg-card pl-8 shadow-xs"
           value={filters.search ?? ""}
           onChange={(e) => onChange({ ...filters, search: e.target.value })}
         />

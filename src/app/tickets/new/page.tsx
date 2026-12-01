@@ -1,5 +1,7 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { RiArrowLeftLine } from "@remixicon/react";
+import { Skeleton } from "@/components/ui/skeleton";
 import { TicketForm } from "@/components/ticket-form";
 
 // Create ticket page (wireframe 3).
@@ -12,7 +14,10 @@ export default function NewTicketPage() {
         Back to tickets
       </Link>
       <h1 className="text-2xl font-bold">New ticket</h1>
-      <TicketForm mode="create" />
+      {/* TicketForm reads the URL (?ref=), so it needs a Suspense boundary */}
+      <Suspense fallback={<Skeleton className="h-96 w-full" />}>
+        <TicketForm mode="create" />
+      </Suspense>
     </main>
   );
 }

@@ -2,11 +2,12 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { useParams, useRouter } from "next/navigation";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -51,6 +52,10 @@ export function TicketForm({ mode }: TicketFormProps) {
   // In edit mode the URL is /tickets/[id]/edit, so the ticket id comes from the URL.
   // On /tickets/new there is no id, so ticketId is undefined.
   const { id: ticketId } = useParams<{ id?: string }>();
+  // Pages that link here add ?ref=/where/they/are, so Cancel can go back to where the user came from.
+  // Only same-site paths are accepted ("//evil.com" would be an open redirect).
+  const ref = useSearchParams().get("ref");
+  const safeRef = ref && ref.startsWith("/") && !ref.startsWith("//") ? ref : null;
   const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -114,7 +119,7 @@ export function TicketForm({ mode }: TicketFormProps) {
         await updateTicket(ticketId, values);
         toast.success("Ticket updated");
         bumpTicketsVersion(); // tell the list and detail pages to re-fetch
-        router.push(`/tickets/${ticketId}`);
+        router.push(safeRef ?? `/tickets/${ticketId}`); // back to where the user came from
       } else {
         await createTicket(values);
         toast.success("Ticket created");
@@ -140,12 +145,14 @@ export function TicketForm({ mode }: TicketFormProps) {
 
   if (loading) {
     return (
-      <div className="flex flex-col gap-6" aria-busy="true" aria-label="Loading form">
-        <Skeleton className="h-9 w-full" />
-        <Skeleton className="h-32 w-full" />
-        <Skeleton className="h-9 w-full" />
-        <Skeleton className="h-9 w-full" />
-      </div>
+      <Card>
+        <CardContent className="flex flex-col gap-6" aria-busy="true" aria-label="Loading form">
+          <Skeleton className="h-9 w-full" />
+          <Skeleton className="h-32 w-full" />
+          <Skeleton className="h-9 w-full" />
+          <Skeleton className="h-9 w-full" />
+        </CardContent>
+      </Card>
     );
   }
 
@@ -155,141 +162,145 @@ export function TicketForm({ mode }: TicketFormProps) {
   ];
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-6" noValidate>
-      <div className="flex flex-col gap-2">
-        <Label htmlFor="title">Title</Label>
-        {/* register() connects a plain input to the form: it supplies name, onChange, onBlur and ref */}
-        <Input
-          id="title"
-          placeholder="Short summary of the problem"
-          maxLength={LIMITS.title.max}
-          aria-invalid={!!errors.title}
-          {...register("title")}
-        />
-        <FieldError message={errors.title?.message} />
-      </div>
+    <Card>
+      <CardContent>
+        <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-6" noValidate>
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="title">Title</Label>
+            {/* register() connects a plain input to the form: it supplies name, onChange, onBlur and ref */}
+            <Input
+              id="title"
+              placeholder="Short summary of the problem"
+              maxLength={LIMITS.title.max}
+              aria-invalid={!!errors.title}
+              {...register("title")}
+            />
+            <FieldError message={errors.title?.message} />
+          </div>
 
-      <div className="flex flex-col gap-2">
-        <Label htmlFor="description">Description</Label>
-        <Textarea
-          id="description"
-          rows={5}
-          placeholder="What happened, and what have you tried?"
-          maxLength={LIMITS.description.max}
-          aria-invalid={!!errors.description}
-          {...register("description")}
-        />
-        <FieldError message={errors.description?.message} />
-      </div>
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="description">Description</Label>
+            <Textarea
+              id="description"
+              rows={5}
+              placeholder="What happened, and what have you tried?"
+              maxLength={LIMITS.description.max}
+              aria-invalid={!!errors.description}
+              {...register("description")}
+            />
+            <FieldError message={errors.description?.message} />
+          </div>
 
-      <div className="flex flex-col gap-2">
-        <Label htmlFor="staff_name">Staff name</Label>
-        <Input
-          id="staff_name"
-          placeholder="Who is raising this ticket?"
-          maxLength={LIMITS.staffName.max}
-          aria-invalid={!!errors.staff_name}
-          {...register("staff_name")}
-        />
-        <FieldError message={errors.staff_name?.message} />
-      </div>
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="staff_name">Staff name</Label>
+            <Input
+              id="staff_name"
+              placeholder="Who is raising this ticket?"
+              maxLength={LIMITS.staffName.max}
+              aria-invalid={!!errors.staff_name}
+              {...register("staff_name")}
+            />
+            <FieldError message={errors.staff_name?.message} />
+          </div>
 
-      <div className="grid gap-6 sm:grid-cols-2">
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="category_id">Category</Label>
-          {/* Selects are not plain inputs, so Controller passes value and onChange by hand */}
-          <Controller
-            control={control}
-            name="category_id"
-            render={({ field }) => (
-              <Select
-                items={categoryItems}
-                value={field.value || null}
-                onValueChange={(v) => field.onChange(v ?? "")}
-              >
-                <SelectTrigger id="category_id" className="w-full" aria-invalid={!!errors.category_id}>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectGroup>
-                    {categoryItems.map((item) => (
-                      <SelectItem key={item.label} value={item.value}>
-                        {item.label}
-                      </SelectItem>
-                    ))}
-                  </SelectGroup>
-                </SelectContent>
-              </Select>
-            )}
-          />
-          <FieldError message={errors.category_id?.message} />
-        </div>
+          <div className="grid gap-6 sm:grid-cols-2">
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="category_id">Category</Label>
+              {/* Selects are not plain inputs, so Controller passes value and onChange by hand */}
+              <Controller
+                control={control}
+                name="category_id"
+                render={({ field }) => (
+                  <Select
+                    items={categoryItems}
+                    value={field.value || null}
+                    onValueChange={(v) => field.onChange(v ?? "")}
+                  >
+                    <SelectTrigger id="category_id" className="w-full" aria-invalid={!!errors.category_id}>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectGroup>
+                        {categoryItems.map((item) => (
+                          <SelectItem key={item.label} value={item.value}>
+                            {item.label}
+                          </SelectItem>
+                        ))}
+                      </SelectGroup>
+                    </SelectContent>
+                  </Select>
+                )}
+              />
+              <FieldError message={errors.category_id?.message} />
+            </div>
 
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="priority">Priority</Label>
-          <Controller
-            control={control}
-            name="priority"
-            render={({ field }) => (
-              <Select items={priorityItems} value={field.value} onValueChange={field.onChange}>
-                <SelectTrigger id="priority" className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectGroup>
-                    {priorityItems.map((item) => (
-                      <SelectItem key={item.label} value={item.value}>
-                        {item.label}
-                      </SelectItem>
-                    ))}
-                  </SelectGroup>
-                </SelectContent>
-              </Select>
-            )}
-          />
-          <FieldError message={errors.priority?.message} />
-        </div>
-      </div>
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="priority">Priority</Label>
+              <Controller
+                control={control}
+                name="priority"
+                render={({ field }) => (
+                  <Select items={priorityItems} value={field.value} onValueChange={field.onChange}>
+                    <SelectTrigger id="priority" className="w-full">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectGroup>
+                        {priorityItems.map((item) => (
+                          <SelectItem key={item.label} value={item.value}>
+                            {item.label}
+                          </SelectItem>
+                        ))}
+                      </SelectGroup>
+                    </SelectContent>
+                  </Select>
+                )}
+              />
+              <FieldError message={errors.priority?.message} />
+            </div>
+          </div>
 
-      {mode === "edit" && (
-        <div className="flex flex-col gap-2 sm:max-w-xs">
-          <Label htmlFor="status">Status</Label>
-          <Controller
-            control={control}
-            name="status"
-            render={({ field }) => (
-              <Select items={statusItems} value={field.value} onValueChange={field.onChange}>
-                <SelectTrigger id="status" className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectGroup>
-                    {statusItems.map((item) => (
-                      <SelectItem key={item.label} value={item.value}>
-                        {item.label}
-                      </SelectItem>
-                    ))}
-                  </SelectGroup>
-                </SelectContent>
-              </Select>
-            )}
-          />
-          <FieldError message={errors.status?.message} />
-        </div>
-      )}
+          {mode === "edit" && (
+            <div className="flex flex-col gap-2 sm:max-w-xs">
+              <Label htmlFor="status">Status</Label>
+              <Controller
+                control={control}
+                name="status"
+                render={({ field }) => (
+                  <Select items={statusItems} value={field.value} onValueChange={field.onChange}>
+                    <SelectTrigger id="status" className="w-full">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectGroup>
+                        {statusItems.map((item) => (
+                          <SelectItem key={item.label} value={item.value}>
+                            {item.label}
+                          </SelectItem>
+                        ))}
+                      </SelectGroup>
+                    </SelectContent>
+                  </Select>
+                )}
+              />
+              <FieldError message={errors.status?.message} />
+            </div>
+          )}
 
-      <div className="flex justify-end gap-2">
-        <Button
-          variant="outline"
-          render={<Link href={mode === "edit" && ticketId ? `/tickets/${ticketId}` : "/"} />}
-          nativeButton={false}
-        >
-          Cancel
-        </Button>
-        <Button type="submit" disabled={isSubmitting}>
-          {isSubmitting ? "Saving..." : mode === "edit" ? "Save changes" : "Create ticket"}
-        </Button>
-      </div>
-    </form>
+          <div className="flex justify-end gap-2">
+            <Button
+              variant="outline"
+              render={<Link href={safeRef ?? (mode === "edit" && ticketId ? `/tickets/${ticketId}` : "/")} />}
+              nativeButton={false}
+            >
+              Cancel
+            </Button>
+            <Button type="submit" disabled={isSubmitting}>
+              {isSubmitting ? "Saving..." : mode === "edit" ? "Save changes" : "Create ticket"}
+            </Button>
+          </div>
+        </form>
+      </CardContent>
+    </Card>
   );
 }

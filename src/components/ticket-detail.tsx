@@ -3,13 +3,13 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { RiPencilLine } from "@remixicon/react";
+import { RiDeleteBinLine, RiPencilLine } from "@remixicon/react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DeleteTicketDialog } from "@/components/delete-ticket-dialog";
 import { PriorityBadge, StatusBadge } from "@/components/ticket-badges";
-import { formatDate } from "@/lib/format";
+import { formatDateTime, timeAgo } from "@/lib/format";
 import { getTicket } from "@/lib/tickets";
 import { useTicketsVersion } from "@/lib/tickets-version";
 import type { TicketWithCategory } from "@/types/ticket";
@@ -21,6 +21,7 @@ export function TicketDetail() {
   const [ticket, setTicket] = useState<TicketWithCategory | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [deleteOpen, setDeleteOpen] = useState(false);
   const version = useTicketsVersion(); // changes after any ticket change, so we re-fetch
 
   useEffect(() => {
@@ -86,11 +87,13 @@ export function TicketDetail() {
           </div>
           <div>
             <dt className="text-sm text-muted-foreground">Created</dt>
-            <dd>{formatDate(ticket.created_at)}</dd>
+            <dd>{formatDateTime(ticket.created_at)}</dd>
+            <dd className="text-sm text-muted-foreground">{timeAgo(ticket.created_at)}</dd>
           </div>
           <div>
             <dt className="text-sm text-muted-foreground">Last updated</dt>
-            <dd>{formatDate(ticket.updated_at)}</dd>
+            <dd>{formatDateTime(ticket.updated_at)}</dd>
+            <dd className="text-sm text-muted-foreground">{timeAgo(ticket.updated_at)}</dd>
           </div>
         </dl>
 
@@ -102,14 +105,23 @@ export function TicketDetail() {
         <div className="flex justify-end gap-2">
           <Button
             variant="outline"
-            render={<Link href={`/tickets/${ticket.id}/edit`} />}
+            render={<Link href={`/tickets/${ticket.id}/edit?ref=${encodeURIComponent(`/tickets/${ticket.id}`)}`} />}
             nativeButton={false}
           >
             <RiPencilLine data-icon="inline-start" />
             Edit
           </Button>
           {/* After a delete from here, the ticket no longer exists, so go back to the list. */}
-          <DeleteTicketDialog ticket={ticket} onDeleted={() => router.push("/")} />
+          <Button variant="destructive" onClick={() => setDeleteOpen(true)}>
+            <RiDeleteBinLine data-icon="inline-start" />
+            Delete
+          </Button>
+          <DeleteTicketDialog
+            ticket={ticket}
+            open={deleteOpen}
+            onOpenChange={setDeleteOpen}
+            onDeleted={() => router.push("/")}
+          />
         </div>
       </CardContent>
     </Card>

@@ -9,15 +9,15 @@ Northdesk replaces Northside Training Centre's IT support spreadsheet with a sha
 ### Key features
 
 - **Create tickets** with a title, description, staff name, category and priority. New tickets start as Open.
-- **Ticket list** in a table showing title, category, priority, status, staff name and created date, newest first.
+- **Ticket list** in a table (cards on phones) showing title, category, priority, status, staff name and created date, newest first. Click a row or card to open the ticket. A three dot menu on each ticket has Edit and Delete.
 - **Search and filter** by title text, status, priority and category. The list updates as you change a filter.
-- **Ticket detail page** showing every field plus created and last updated times.
-- **Edit tickets**, including changing the status (Open, In Progress, Resolved, Closed).
-- **Delete tickets** with a confirmation dialog, from the list or the detail page.
+- **Ticket detail page** showing every field plus created and last updated date and time, with relative time such as "2 days ago".
+- **Edit tickets**, including changing the status (Open, In Progress, Resolved, Closed). Cancel and Save return you to the page you came from.
+- **Delete tickets** with a confirmation dialog, from the list menu or the detail page.
 - **Form validation** with clear messages under each field (React Hook Form and Zod), backed by database CHECK rules.
 - **Toast notifications** for success and error results.
 - **Loading skeletons and empty states** so the page never looks broken while data loads.
-- **Responsive layout** that works on desktop and mobile.
+- **Responsive layout** that works on desktop and mobile (card layout below 768px).
 
 ## Tech Stack
 
@@ -50,6 +50,7 @@ How the project was set up (only needed if you are recreating it from scratch):
 # shadcn/ui, using the Base UI style (base-maia), stone base colour and Remix Icon
 npx shadcn@latest init --preset bJy2uuGY
 npx shadcn@latest add button input textarea select label dialog alert-dialog sonner badge table card skeleton
+# The three dot menu (src/components/ui/dropdown-menu.tsx) is a small hand-written wrapper around Base UI's Menu and is already in the repo
 
 # Extra libraries
 npm install @supabase/supabase-js react-hook-form zod @hookform/resolvers sonner @remixicon/react

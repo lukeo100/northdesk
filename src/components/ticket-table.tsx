@@ -1,5 +1,8 @@
+"use client";
+
 import Link from "next/link";
-import { RiEyeLine, RiPencilLine, RiInboxLine } from "@remixicon/react";
+import { useRouter } from "next/navigation";
+import { RiInboxLine } from "@remixicon/react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -11,13 +14,15 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { DeleteTicketDialog } from "@/components/delete-ticket-dialog";
+import { TicketActionsMenu } from "@/components/ticket-actions-menu";
 import { PriorityBadge, StatusBadge } from "@/components/ticket-badges";
 import { formatDate } from "@/lib/format";
 import type { TicketWithCategory } from "@/types/ticket";
 
 // Ticket list (wireframes 1 and 6). Pure presentation: it only renders the tickets it is given.
 // Wide screens get a table, phones get one card per ticket so nothing is cut off.
+// Clicking anywhere on a row or card opens the ticket. The title is also a real link, so keyboard
+// users and "open in new tab" still work. The three dot menu stops the click so it does not navigate.
 export function TicketTable({
   tickets,
   onDeleted,
@@ -25,17 +30,38 @@ export function TicketTable({
   tickets: TicketWithCategory[];
   onDeleted: (id: string) => void;
 }) {
+  const router = useRouter();
+
   if (tickets.length === 0) {
     return <TicketEmptyState />;
   }
+
+  const open = (id: string) => router.push(`/tickets/${id}`);
 
   return (
     <>
       {/* Phones: one card per ticket (wireframe 6) */}
       <ul className="flex flex-col gap-3 md:hidden">
         {tickets.map((ticket) => (
-          <li key={ticket.id} className="flex flex-col gap-3 rounded-lg border p-4">
-            <h2 className="font-medium break-words">{ticket.title}</h2>
+          <li
+            key={ticket.id}
+            onClick={() => open(ticket.id)}
+            className="flex cursor-pointer flex-col gap-3 rounded-lg border bg-card p-4 shadow-xs transition-colors hover:bg-muted/50"
+          >
+            <div className="flex items-start justify-between gap-2">
+              <h2 className="font-medium break-words">
+                <Link
+                  href={`/tickets/${ticket.id}`}
+                  onClick={(e) => e.stopPropagation()}
+                  className="hover:underline"
+                >
+                  {ticket.title}
+                </Link>
+              </h2>
+              <div className="-my-1 -mr-2 shrink-0" onClick={(e) => e.stopPropagation()}>
+                <TicketActionsMenu ticket={ticket} onDeleted={() => onDeleted(ticket.id)} />
+              </div>
+            </div>
             <div className="flex flex-wrap gap-2">
               <PriorityBadge priority={ticket.priority} />
               <StatusBadge status={ticket.status} />
@@ -44,33 +70,12 @@ export function TicketTable({
             <p className="text-sm text-muted-foreground">
               {ticket.staff_name} · {formatDate(ticket.created_at)}
             </p>
-            <div className="flex gap-2 [&>*]:flex-1">
-              <Button
-                variant="outline"
-                size="sm"
-                render={<Link href={`/tickets/${ticket.id}`} />}
-                nativeButton={false}
-              >
-                <RiEyeLine data-icon="inline-start" />
-                View
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                render={<Link href={`/tickets/${ticket.id}/edit`} />}
-                nativeButton={false}
-              >
-                <RiPencilLine data-icon="inline-start" />
-                Edit
-              </Button>
-              <DeleteTicketDialog ticket={ticket} onDeleted={() => onDeleted(ticket.id)} />
-            </div>
           </li>
         ))}
       </ul>
 
       {/* Tablets and desktops: table */}
-      <div className="hidden rounded-lg border md:block">
+      <div className="hidden rounded-lg border bg-card shadow-xs md:block">
         <Table>
           <TableHeader>
             <TableRow>
@@ -80,13 +85,27 @@ export function TicketTable({
               <TableHead>Status</TableHead>
               <TableHead className="hidden md:table-cell">Staff</TableHead>
               <TableHead className="hidden lg:table-cell">Created</TableHead>
-              <TableHead className="text-right">Actions</TableHead>
+              <TableHead className="w-12">
+                <span className="sr-only">Actions</span>
+              </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {tickets.map((ticket) => (
-              <TableRow key={ticket.id}>
-                <TableCell className="max-w-64 truncate font-medium">{ticket.title}</TableCell>
+              <TableRow
+                key={ticket.id}
+                onClick={() => open(ticket.id)}
+                className="cursor-pointer"
+              >
+                <TableCell className="max-w-64 truncate font-medium">
+                  <Link
+                    href={`/tickets/${ticket.id}`}
+                    onClick={(e) => e.stopPropagation()}
+                    className="hover:underline"
+                  >
+                    {ticket.title}
+                  </Link>
+                </TableCell>
                 <TableCell>{ticket.categories?.name ?? "Uncategorised"}</TableCell>
                 <TableCell>
                   <PriorityBadge priority={ticket.priority} />
@@ -96,27 +115,9 @@ export function TicketTable({
                 </TableCell>
                 <TableCell className="hidden md:table-cell">{ticket.staff_name}</TableCell>
                 <TableCell className="hidden lg:table-cell">{formatDate(ticket.created_at)}</TableCell>
-                <TableCell>
-                  <div className="flex justify-end gap-2">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      render={<Link href={`/tickets/${ticket.id}`} />}
-                      nativeButton={false}
-                    >
-                      <RiEyeLine data-icon="inline-start" />
-                      View
-                    </Button>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      render={<Link href={`/tickets/${ticket.id}/edit`} />}
-                      nativeButton={false}
-                    >
-                      <RiPencilLine data-icon="inline-start" />
-                      Edit
-                    </Button>
-                    <DeleteTicketDialog ticket={ticket} onDeleted={() => onDeleted(ticket.id)} />
+                <TableCell onClick={(e) => e.stopPropagation()}>
+                  <div className="flex justify-end">
+                    <TicketActionsMenu ticket={ticket} onDeleted={() => onDeleted(ticket.id)} />
                   </div>
                 </TableCell>
               </TableRow>
